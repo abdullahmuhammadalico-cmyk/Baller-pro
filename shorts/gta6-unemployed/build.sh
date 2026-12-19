@@ -71,8 +71,9 @@ CAPS=(
   "But honestly? At least in the game, you have a job."
 )
 
-VO_LEAD=0.25   # silence before each line
-VO_TAIL=0.35   # breathing room after each line
+VO_LEAD=0.15   # silence before each line
+VO_TAIL=0.15   # breathing room after each line
+VO_SPEED=1.2  # voice speed-up (1.0 = original)
 SCRATCH_LEAD=0.6  # shot 7: let the record scratch land before the line
 
 fetch() { [[ -s "$ASSETS/$1" ]] || { echo "Downloading $1"; curl -fsSL "$BASE/$1" -o "$ASSETS/$1"; }; }
@@ -83,7 +84,11 @@ dur() { ffprobe -v error -show_entries format=duration -of csv=p=0 "$1"; }
 : > "$WORK/list.txt"
 for i in "${!CLIPS[@]}"; do
   n=$((i+1))
-  clip="$ASSETS/${CLIPS[$i]}"; vo="$ASSETS/${VOS[$i]}"
+  clip="$ASSETS/${CLIPS[$i]}"; vo="$WORK/vo_$n.wav"
+  # tighten the voice: cut long pauses down to a short beat, speed up slightly
+  ffmpeg -nostdin -hide_banner -loglevel error -y -i "$ASSETS/${VOS[$i]}" \
+    -af "silenceremove=start_periods=1:start_threshold=-35dB:stop_periods=-1:stop_duration=0.12:stop_threshold=-35dB:stop_silence=0.1,atempo=${VO_SPEED}" \
+    -ar 48000 "$vo"
   lead=$VO_LEAD; [[ $n -eq 7 ]] && lead=$SCRATCH_LEAD
   vod=$(dur "$vo")
   D=$(awk -v a="$lead" -v b="$vod" -v c="$VO_TAIL" 'BEGIN{printf "%.3f", a+b+c}')
