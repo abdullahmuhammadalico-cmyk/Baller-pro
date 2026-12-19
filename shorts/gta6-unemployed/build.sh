@@ -65,16 +65,18 @@ CAPS=(
   "Not because you're lazy. It's because of something called reward inflation."
   "In the game, you finish one mission, and earn two million dollars. In ten minutes."
   "In real life, you work eight hours, and earn ninety-six dollars. Before taxes."
-  "Your brain runs on dopamine. Every big reward raises the bar. After a while, normal life stops registering."
+  "Your brain runs on dopamine. Every big reward raises the bar."
   "Then the interviewer asks: what are your career goals?"
   "You say: owning a helicopter in Vice City."
   "But honestly? At least in the game, you have a job."
 )
 
-VO_LEAD=0.15   # silence before each line
+VO_LEAD=0.05   # silence before each line
 VO_TAIL=0.15   # breathing room after each line
-VO_SPEED=1.2  # voice speed-up (1.0 = original)
-SCRATCH_LEAD=0.6  # shot 7: let the record scratch land before the line
+# Per shot: cut the voice line at this time (after speed-up); "" = keep whole line
+VO_CUT=( "" "" "" "" 3.46 "" "" "" )
+VO_SPEED=1.3  # voice speed-up (1.0 = original)
+SCRATCH_LEAD=0.35  # shot 7: let the record scratch land before the line
 
 fetch() { [[ -s "$ASSETS/$1" ]] || { echo "Downloading $1"; curl -fsSL "$BASE/$1" -o "$ASSETS/$1"; }; }
 for f in "${CLIPS[@]}" "${VOS[@]}" "$SFX_CASH" "$SFX_COIN" "$SFX_NEON" "$SFX_WHOOSH" "$SFX_SLIDER" "$SFX_SCRATCH"; do fetch "$f"; done
@@ -87,7 +89,7 @@ for i in "${!CLIPS[@]}"; do
   clip="$ASSETS/${CLIPS[$i]}"; vo="$WORK/vo_$n.wav"
   # tighten the voice: cut long pauses down to a short beat, speed up slightly
   ffmpeg -nostdin -hide_banner -loglevel error -y -i "$ASSETS/${VOS[$i]}" \
-    -af "silenceremove=start_periods=1:start_threshold=-35dB:stop_periods=-1:stop_duration=0.12:stop_threshold=-35dB:stop_silence=0.1,atempo=${VO_SPEED}" \
+    -af "silenceremove=start_periods=1:start_threshold=-35dB:stop_periods=-1:stop_duration=0.12:stop_threshold=-35dB:stop_silence=0.1,atempo=${VO_SPEED}${VO_CUT[$i]:+,atrim=end=${VO_CUT[$i]}}" \
     -ar 48000 "$vo"
   lead=$VO_LEAD; [[ $n -eq 7 ]] && lead=$SCRATCH_LEAD
   vod=$(dur "$vo")
